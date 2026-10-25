@@ -18,6 +18,9 @@ export class CommandSubEntity extends DefaultEntity {
   @Column('text', { comment: '기능 및 형식에 대한 설명' })
   description: string;
 
+  @Column('text', { nullable: true, comment: '유의사항' })
+  caution: string | null;
+
   @Column('int', { default: 10, comment: '앱 출력 순서 (낮을수록 우선)' })
   displaySequence: number;
 

@@ -32,6 +32,7 @@ export class CommandSubCreateBodyDto {
   name: string | null;
   format: string;
   description: string;
+  caution?: string | null;
   displaySequence: number;
 
   options: {
