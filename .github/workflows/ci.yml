@@ -57,12 +57,26 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      # gitops 에는 커밋마다 달라지는 sha 태그를 적는다. latest 는 재해복구용으로 푸시만 한다.
+      # (meta.outputs.version 은 우선순위가 높은 latest 가 되어 gitops 커밋이 생기지 않는다)
+      - name: Resolve SHA Tag
+        id: shatag
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          TAG=$(echo "$TAGS" | grep -o 'sha-[0-9a-f]*' | head -n 1)
+          if [ -z "$TAG" ]; then
+            echo "sha 태그를 찾지 못함"
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
       - name: Update GitOps Image Tag
         env:
           GITOPS_OWNER: ${{ secrets.GITOPS_OWNER }}
           GITOPS_TOKEN: ${{ secrets.GITOPS_TOKEN }}
           GITOPS_REPONAME: ${{ secrets.GITOPS_REPONAME }}
-          NEW_TAG: ${{ steps.meta.outputs.version }}
+          NEW_TAG: ${{ steps.shatag.outputs.tag }}
         run: |
           # 1. GitOps 레포지토리 클론
           git clone https://x-access-token:${GITOPS_TOKEN}@github.com/${{ env.GITOPS_OWNER }}/${{ env.GITOPS_REPONAME }}.git gitops-temp
