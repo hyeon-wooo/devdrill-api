@@ -116,7 +116,10 @@ export class QuizController {
     const result = await this.service.getDetail(id, {
       userId: user!.id,
       sessionId,
-      method: query.method,
+      // 앱의 둘러보기 상세 요청은 method 를 보내지 않는다. 알 수 없는 값은 둘러보기로 남긴다.
+      method: Object.values(EQuizEnterMethod).includes(query.method)
+        ? query.method
+        : EQuizEnterMethod.EXPLORE,
     });
 
     if (!result?.quiz) return sendFailRes('접근할 수 없는 문제입니다.');

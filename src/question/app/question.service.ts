@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -20,6 +21,8 @@ import { EPracticeSelectionCondition } from 'src/practice/domain/practice.enum';
 
 @Injectable()
 export class QuestionService extends CRUDService<QuestionEntity> {
+  private readonly logger = new Logger(QuestionService.name);
+
   constructor(
     @InjectRepository(QuestionEntity) repo: Repository<QuestionEntity>,
     private readonly questionHistoryService: QuestionHistoryService,
@@ -45,13 +48,25 @@ export class QuestionService extends CRUDService<QuestionEntity> {
     });
   }
 
+  private logHistoryError(e: unknown, questionId: number) {
+    this.logger.error(
+      { err: e, target: 'question_history', questionId },
+      '로그 쓰기 실패: question_history',
+    );
+  }
+
   async createHistory(body: {
     userId: number;
     questionId: number;
     action: EQuestionAction;
     quizMode: EQuestionQuizMode;
   }) {
-    return this.questionHistoryService.create(body);
+    // 호출부에서 await 하지 않으므로 실패를 여기서 잡아 남긴다.
+    try {
+      return await this.questionHistoryService.create(body);
+    } catch (e) {
+      this.logHistoryError(e, body.questionId);
+    }
   }
 
   async getCorrectMap(questionIds: number[], userId: number) {
@@ -111,10 +126,12 @@ export class QuestionService extends CRUDService<QuestionEntity> {
     const randomIndex = Math.floor(Math.random() * questions.length);
     const q = questions[randomIndex];
 
-    this.questionHistoryService.create({
-      userId,
-      questionId: q.id,
-    });
+    this.questionHistoryService
+      .create({
+        userId,
+        questionId: q.id,
+      })
+      .catch((e) => this.logHistoryError(e, q.id));
 
     return new QuestionQuizResponseDto(q);
   }

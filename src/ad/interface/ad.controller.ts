@@ -31,7 +31,15 @@ export class AdController {
 
     res.json(sendSuccessRes(true));
 
-    await this.adService.createAdHistory(userId, body.eventType);
+    // 응답을 먼저 보냈으므로 실패를 여기서 잡아 남긴다.
+    try {
+      await this.adService.createAdHistory(userId, body.eventType);
+    } catch (e: unknown) {
+      this.logger.error(
+        { err: e, target: 'ad_history', userId, eventType: body.eventType },
+        '로그 쓰기 실패: ad_history',
+      );
+    }
 
     return;
   }

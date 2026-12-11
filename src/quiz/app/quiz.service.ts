@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { QuizRepository } from '../infra/quiz/quiz.repository';
 import { QuizAttachmentRepository } from '../infra/attachment/quiz-attachment.repository';
 import { QuizCommandRepository } from '../infra/command/quiz-command.repository';
@@ -24,6 +24,8 @@ import { TechService } from 'src/tech/app/tech.service';
 
 @Injectable()
 export class QuizService {
+  private readonly logger = new Logger(QuizService.name);
+
   constructor(
     private readonly repo: QuizRepository,
     private readonly attachmentRepo: QuizAttachmentRepository,
@@ -301,11 +303,13 @@ export class QuizService {
 
     const needShowAd = await this.adService.needShowAd(options.userId);
 
-    this.enterHistoryRepo.create({
-      quizId: targetQuizId,
-      userId: options.userId,
-      enterMethod: EQuizEnterMethod.SHUFFLE,
-    });
+    this.enterHistoryRepo
+      .create({
+        quizId: targetQuizId,
+        userId: options.userId,
+        enterMethod: EQuizEnterMethod.SHUFFLE,
+      })
+      .catch((e) => this.logEnterHistoryError(e, targetQuizId));
 
     return {
       quiz,
@@ -314,6 +318,13 @@ export class QuizService {
       cntChoice: quiz?.answer.split(',').length,
       needShowAd,
     };
+  }
+
+  private logEnterHistoryError(e: unknown, quizId: number) {
+    this.logger.error(
+      { err: e, target: 'quiz_history_enter', quizId },
+      '로그 쓰기 실패: quiz_history_enter',
+    );
   }
 
   async getDetail(
@@ -341,11 +352,13 @@ export class QuizService {
 
     const needShowAd = await this.adService.needShowAd(options.userId);
 
-    this.enterHistoryRepo.create({
-      quizId: id,
-      userId: options.userId,
-      enterMethod: options.method,
-    });
+    this.enterHistoryRepo
+      .create({
+        quizId: id,
+        userId: options.userId,
+        enterMethod: options.method,
+      })
+      .catch((e) => this.logEnterHistoryError(e, id));
 
     return {
       quiz,

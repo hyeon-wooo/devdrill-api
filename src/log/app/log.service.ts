@@ -1,12 +1,18 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { LaunchLogRepository } from '../infra/launch-log/launch-log.repository';
 import { ScreenLogRepository } from '../infra/screen-log/screen-log.repository';
 import { EDeviceOS } from 'src/user/interface/user.dto';
 import { CommandLogRepository } from '../infra/command-log/command-log.repository';
 import { TechLogRepository } from '../infra/tech-log/tech-log.repository';
 
+/**
+ * 로그 쓰기는 응답을 기다리게 하지 않으려고 호출부에서 await 하지 않는다.
+ * 그래서 실패를 여기서 잡아 서버 로그에 남긴다. 이 서비스의 메서드는 reject 하지 않는다.
+ */
 @Injectable()
 export class LogService {
+  private readonly logger = new Logger(LogService.name);
+
   constructor(
     private readonly launchRepo: LaunchLogRepository,
     private readonly screenRepo: ScreenLogRepository,
@@ -14,18 +20,38 @@ export class LogService {
     private readonly techRepo: TechLogRepository,
   ) {}
 
+  /** 로그 쓰기 실패를 서버 로그에 남긴다. 호출부에서 await 하지 않는 쓰기에 붙인다. */
+  logWriteError(target: string, context: Record<string, unknown>) {
+    return (e: unknown) => {
+      this.logger.error(
+        { err: e, target, ...context },
+        `로그 쓰기 실패: ${target}`,
+      );
+    };
+  }
+
   async createScreenLog(
     sessionId: string,
     screenName: string,
     params: string,
     userId: number | null,
   ) {
-    await this.screenRepo.create({
-      sessionId,
-      screenName,
-      params,
-      userId,
-    });
+    try {
+      // access token 이 만료되면 사용자 없이 들어온다. 같은 세션의 앱 실행 기록에서 채운다.
+      const resolvedUserId =
+        userId ??
+        (await this.launchRepo.findOne({ sessionId }))?.userId ??
+        null;
+
+      await this.screenRepo.create({
+        sessionId,
+        screenName,
+        params,
+        userId: resolvedUserId,
+      });
+    } catch (e) {
+      this.logWriteError('log_screen', { sessionId, screenName })(e);
+    }
   }
 
   async createLaunchLog(payload: {
@@ -40,11 +66,19 @@ export class LogService {
     appVersion: string;
     ip: string;
   }) {
-    await this.launchRepo.create(payload);
+    try {
+      await this.launchRepo.create(payload);
+    } catch (e) {
+      this.logWriteError('log_launch', { sessionId: payload.sessionId })(e);
+    }
   }
 
   async saveUserIdToLaunchLog(sessionId: string, userId: number) {
-    await this.launchRepo.update({ sessionId }, { userId });
+    try {
+      await this.launchRepo.update({ sessionId }, { userId });
+    } catch (e) {
+      this.logWriteError('log_launch.userId', { sessionId, userId })(e);
+    }
   }
 
   async createCommandLog(payload: {
@@ -53,10 +87,17 @@ export class LogService {
     sessionId: string;
     accessAt?: Date;
   }) {
-    await this.commandRepo.create({
-      ...payload,
-      accessAt: payload.accessAt || new Date(),
-    });
+    try {
+      await this.commandRepo.create({
+        ...payload,
+        accessAt: payload.accessAt || new Date(),
+      });
+    } catch (e) {
+      this.logWriteError('log_command', {
+        sessionId: payload.sessionId,
+        commandId: payload.commandId,
+      })(e);
+    }
   }
 
   async createTechLog(payload: {
@@ -65,8 +106,15 @@ export class LogService {
     sessionId: string;
     changedAt: Date;
   }) {
-    await this.techRepo.create({
-      ...payload,
-    });
+    try {
+      await this.techRepo.create({
+        ...payload,
+      });
+    } catch (e) {
+      this.logWriteError('log_tech', {
+        sessionId: payload.sessionId,
+        techId: payload.techId,
+      })(e);
+    }
   }
 }
