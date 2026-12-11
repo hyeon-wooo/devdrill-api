@@ -26,6 +26,12 @@ export class UserEntity extends DefaultEntity {
   })
   lastAccessAt: Date | null;
 
+  @Column('boolean', {
+    default: false,
+    comment: '테스트 계정 여부. 집계에서 뺀다',
+  })
+  isTest: boolean;
+
   @Column('boolean', { default: false, comment: '광고 건너뛰기 가능 여부' })
   canSkipAd: boolean;
 

@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { AppService } from './app.service';
 import { sendFailRes, sendSuccessRes } from './common/generateResponse';
 import { UserService } from './user/app/user.service';
@@ -48,6 +56,7 @@ export class AppController {
     },
     @ClientIp() ip: string,
     @SessionId() sessionId: string,
+    @Headers('x-dev-build') devBuildHeader?: string,
   ) {
     if (!sessionId) return sendFailRes('세션 ID가 없습니다.');
 
@@ -62,6 +71,7 @@ export class AppController {
       ip: string;
       userId: number | null;
       initialUserId: number | null;
+      isDevBuild: boolean;
     } = {
       sessionId,
       launchAt: new Date(),
@@ -73,6 +83,7 @@ export class AppController {
       ip,
       userId: null,
       initialUserId: null,
+      isDevBuild: devBuildHeader === '1',
     };
 
     const res: {

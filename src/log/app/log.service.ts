@@ -68,6 +68,7 @@ export class LogService {
     deviceOs: EDeviceOS;
     appVersion: string;
     ip: string;
+    isDevBuild?: boolean;
   }) {
     try {
       await this.launchRepo.create(payload);

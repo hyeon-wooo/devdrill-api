@@ -44,6 +44,7 @@ export class UserService extends CRUDService<UserEntity> {
       name,
       email,
       password: hashedPassword,
+      isTest: isTestEmail(email),
     });
 
     // upload to r2
@@ -221,4 +222,14 @@ export class UserService extends CRUDService<UserEntity> {
       return 2;
     }
   }
+}
+
+/** 이 도메인으로 가입한 계정은 테스트 계정으로 표시한다. 메일을 받지 않는 도메인이다. */
+export const TEST_EMAIL_DOMAIN = '@test.devdrill.net';
+
+export function isTestEmail(email: string): boolean {
+  return (
+    typeof email === 'string' &&
+    email.trim().toLowerCase().endsWith(TEST_EMAIL_DOMAIN)
+  );
 }

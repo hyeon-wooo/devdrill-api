@@ -27,4 +27,6 @@ export class LaunchLogEntity {
     appVersion: string;
     @Column('varchar', {comment: 'IP'})
     ip: string;
+    @Column('boolean', {default: false, comment: '개발 빌드에서 실행했는지. 앱이 x-dev-build 헤더로 알린다'})
+    isDevBuild: boolean;
 }
