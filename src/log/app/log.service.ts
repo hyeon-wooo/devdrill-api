@@ -4,6 +4,8 @@ import { ScreenLogRepository } from '../infra/screen-log/screen-log.repository';
 import { EDeviceOS } from 'src/user/interface/user.dto';
 import { CommandLogRepository } from '../infra/command-log/command-log.repository';
 import { TechLogRepository } from '../infra/tech-log/tech-log.repository';
+import { MasteryLogRepository } from '../infra/mastery-log/mastery-log.repository';
+import { ECommandMastery } from 'src/command/domain/command.enum';
 
 /**
  * 로그 쓰기는 응답을 기다리게 하지 않으려고 호출부에서 await 하지 않는다.
@@ -18,6 +20,7 @@ export class LogService {
     private readonly screenRepo: ScreenLogRepository,
     private readonly commandRepo: CommandLogRepository,
     private readonly techRepo: TechLogRepository,
+    private readonly masteryRepo: MasteryLogRepository,
   ) {}
 
   /** 로그 쓰기 실패를 서버 로그에 남긴다. 호출부에서 await 하지 않는 쓰기에 붙인다. */
@@ -114,6 +117,28 @@ export class LogService {
       this.logWriteError('log_tech', {
         sessionId: payload.sessionId,
         techId: payload.techId,
+      })(e);
+    }
+  }
+
+  async createMasteryLog(payload: {
+    userId: number;
+    commandId: number;
+    sessionId: string | null;
+    fromMastery: ECommandMastery | null;
+    toMastery: ECommandMastery;
+    source?: string;
+  }) {
+    try {
+      await this.masteryRepo.create({
+        ...payload,
+        source: payload.source ?? 'manual',
+        changedAt: new Date(),
+      });
+    } catch (e) {
+      this.logWriteError('log_mastery', {
+        userId: payload.userId,
+        commandId: payload.commandId,
       })(e);
     }
   }

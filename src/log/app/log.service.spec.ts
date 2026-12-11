@@ -10,13 +10,15 @@ describe('LogService', () => {
     const screenRepo = { create: jest.fn() };
     const commandRepo = { create: jest.fn() };
     const techRepo = { create: jest.fn() };
+    const masteryRepo = { create: jest.fn() };
     const service = new LogService(
       launchRepo as any,
       screenRepo as any,
       commandRepo as any,
       techRepo as any,
+      masteryRepo as any,
     );
-    return { service, launchRepo, screenRepo, commandRepo };
+    return { service, launchRepo, screenRepo, commandRepo, masteryRepo };
   };
 
   it('화면 기록에 사용자가 없으면 같은 세션의 앱 실행 기록에서 채운다', async () => {
@@ -66,6 +68,29 @@ describe('LogService', () => {
     expect(errorSpy).toHaveBeenCalledWith(
       expect.objectContaining({ target: 'log_command', sessionId: 's1' }),
       '로그 쓰기 실패: log_command',
+    );
+  });
+
+  it('숙련도 변경 이력을 바꾼 곳 기본값 manual 로 남긴다', async () => {
+    const { service, masteryRepo } = make();
+
+    await service.createMasteryLog({
+      userId: 1,
+      commandId: 2,
+      sessionId: 's1',
+      fromMastery: null,
+      toMastery: 'BEGINNER' as any,
+    });
+
+    expect(masteryRepo.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 1,
+        commandId: 2,
+        fromMastery: null,
+        toMastery: 'BEGINNER',
+        source: 'manual',
+        changedAt: expect.any(Date),
+      }),
     );
   });
 });

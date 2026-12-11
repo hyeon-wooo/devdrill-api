@@ -23,7 +23,13 @@ export class AdController {
   @UseGuards(JwtAuthGuard)
   async watchAd(
     @Req() { user }: Request,
-    @Body() body: { eventType: EAdEventType },
+    @Body()
+    body: {
+      eventType: EAdEventType;
+      payload?: unknown;
+      adFormat?: unknown;
+      placement?: unknown;
+    },
     @Res() res: Response,
   ) {
     const userId = user?.id ?? 0;
@@ -33,7 +39,11 @@ export class AdController {
 
     // 응답을 먼저 보냈으므로 실패를 여기서 잡아 남긴다.
     try {
-      await this.adService.createAdHistory(userId, body.eventType);
+      await this.adService.createAdHistory(userId, body.eventType, {
+        payload: body.payload,
+        adFormat: body.adFormat,
+        placement: body.placement,
+      });
     } catch (e: unknown) {
       this.logger.error(
         { err: e, target: 'ad_history', userId, eventType: body.eventType },

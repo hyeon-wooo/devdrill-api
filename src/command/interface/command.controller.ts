@@ -82,9 +82,15 @@ export class CommandController {
     @Param('id') idStr: string,
     @Req() { user }: Request,
     @Body() body: { mastery: ECommandMastery },
+    @SessionId() sessionId: string | null,
   ) {
     const userId = user!.id;
-    await this.service.updateMastery(Number(idStr), userId, body.mastery);
+    await this.service.updateMastery(
+      Number(idStr),
+      userId,
+      body.mastery,
+      sessionId,
+    );
     return sendSuccessRes(true);
   }
 }

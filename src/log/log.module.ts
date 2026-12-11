@@ -11,6 +11,8 @@ import { CommandLogArchiveEntity } from './infra/command-log/command-log-archive
 import { CommandLogRepository } from './infra/command-log/command-log.repository';
 import { TechLogEntity } from './infra/tech-log/tech-log.entity';
 import { TechLogRepository } from './infra/tech-log/tech-log.repository';
+import { MasteryLogEntity } from './infra/mastery-log/mastery-log.entity';
+import { MasteryLogRepository } from './infra/mastery-log/mastery-log.repository';
 
 @Global()
 @Module({
@@ -21,6 +23,7 @@ import { TechLogRepository } from './infra/tech-log/tech-log.repository';
       CommandLogEntity,
       CommandLogArchiveEntity,
       TechLogEntity,
+      MasteryLogEntity,
     ]),
   ],
   controllers: [LogController],
@@ -30,6 +33,7 @@ import { TechLogRepository } from './infra/tech-log/tech-log.repository';
     ScreenLogRepository,
     CommandLogRepository,
     TechLogRepository,
+    MasteryLogRepository,
   ],
   exports: [LogService],
 })

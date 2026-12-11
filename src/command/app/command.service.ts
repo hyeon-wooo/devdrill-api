@@ -247,13 +247,24 @@ export class CommandService {
     commandId: number,
     userId: number,
     mastery: ECommandMastery,
+    sessionId: string | null = null,
   ) {
     const priv = await this.masteryRepo.findOne({ commandId, userId });
     if (priv) {
       await this.masteryRepo.update({ id: priv.id }, { mastery });
-      return;
+    } else {
+      await this.masteryRepo.create({ commandId, userId, mastery });
     }
-    await this.masteryRepo.create({ commandId, userId, mastery });
+
+    // 같은 값으로 다시 고른 것은 변경이 아니므로 남기지 않는다.
+    if (priv?.mastery === mastery) return;
+    void this.logService.createMasteryLog({
+      userId,
+      commandId,
+      sessionId,
+      fromMastery: priv?.mastery ?? null,
+      toMastery: mastery,
+    });
   }
 
   async getHome(userId: number, techId: number | null) {
